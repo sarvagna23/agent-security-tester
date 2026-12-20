@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+results/*
+!results/main/
+results/main/*
+!results/main/baseline/
+!results/main/cum5_hardening/
+!results/main/summary.md
+!results/candidate/
