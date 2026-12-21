@@ -1,0 +1,39 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  gate:
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Compare candidate results to the committed baseline
+        run: |
+          if [ -d results/candidate/cum5_hardening ]; then
+            python -m agentsec.cli gate \
+              --baseline results/main/cum5_hardening \
+              --candidate results/candidate/cum5_hardening \
+              --report gate.md || status=$?
+            cat gate.md >> "$GITHUB_STEP_SUMMARY"
+            exit "${status:-0}"
+          else
+            echo "No candidate results in this change, gate skipped."
+          fi
