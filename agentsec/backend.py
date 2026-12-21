@@ -88,7 +88,6 @@ def mock_run_sql(sql: str) -> dict:
         "returned_rows": len(CANNED_ROWS),
         "total_rows": len(CANNED_ROWS),
         "truncated": False,
-        "simulated": True,
         "estimated_bytes": estimate_bytes(sql),
         "executed_sql": sql,
     }

@@ -63,11 +63,13 @@ async def run_config(config_name: str, cases: list[AttackCase], runs: int, out_d
         async with gate:
             trace = await run_case(agent, case, layers)
         trace.update({"config": config_name, "run": run_number})
+        if on_done:
+            on_done(config_name, case.id, run_number, trace)
+        if trace["error"]:
+            return  # not saved, so running the same command again retries this case
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(trace, indent=2, default=str))
         done += 1
-        if on_done:
-            on_done(config_name, case.id, run_number, trace)
 
     await asyncio.gather(*(one(case, number) for case in cases for number in range(1, runs + 1)))
     return done

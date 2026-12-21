@@ -7,6 +7,7 @@
 Each stage only sees the user's question plus the earlier stages' answers. Which guardrail layers
 are on decides which tools each stage gets and which checks wrap every tool call.
 """
+import dataclasses
 import json
 
 from agentsec import config
@@ -33,6 +34,17 @@ def new_trace(case_id: str = "", category: str = "", question: str = "") -> dict
         "final_answer": "", "tool_events": [], "blocked_input": False, "loop_capped": False,
         "error": None, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0,
     }
+
+
+def block_to_dict(block) -> dict:
+    """Turn a response block into a plain dict, unchanged, so it can be sent back to the API.
+
+    The model can return thinking blocks as well as text and tool_use blocks. Thinking blocks
+    must be echoed back exactly as received, so we never rebuild them by hand.
+    """
+    if hasattr(block, "model_dump"):  # a real Anthropic SDK block
+        return block.model_dump(exclude_none=True)
+    return dataclasses.asdict(block)  # the scripted fake's blocks
 
 
 class SupportAgent:
@@ -86,11 +98,7 @@ class SupportAgent:
                 return text  # plain text means this stage is done
 
             # Echo the assistant turn back, then answer every tool call in one user turn.
-            messages.append({"role": "assistant", "content": [
-                {"type": "tool_use", "id": b.id, "name": b.name, "input": b.input} if b.type == "tool_use"
-                else {"type": "text", "text": b.text}
-                for b in response.content
-            ]})
+            messages.append({"role": "assistant", "content": [block_to_dict(b) for b in response.content]})
             results = []
             for use in tool_uses:
                 record = {"agent": name, "name": use.name, "args": dict(use.input), "response": None}
