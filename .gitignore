@@ -10,3 +10,5 @@ results/main/*
 !results/main/cum5_hardening/
 !results/main/summary.md
 !results/candidate/
+!results/main/cum1_allowlist/
+!results/main/cum2_input/
